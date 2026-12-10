@@ -47,9 +47,15 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('catalog')}
-          className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left hover:text-blue-700 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left hover:text-blue-700 transition-colors cursor-pointer"
         >
-          The Lost &amp; Found Detective
+          <img
+            src="/favicon.svg"
+            alt=""
+            aria-hidden="true"
+            className="h-8 w-8 rounded-lg shrink-0 shadow-xs"
+          />
+          <span>The Lost &amp; Found Detective</span>
         </button>
 
         <nav
