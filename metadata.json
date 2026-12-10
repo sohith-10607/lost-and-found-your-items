@@ -1,0 +1,6 @@
+{
+  "name": "The Lost & Found Detective",
+  "description": "AI-powered campus and venue Lost & Found platform that autonomously matches lost and found reports using multimodal Gemini analysis, verifies ownership, and coordinates recovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
