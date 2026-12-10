@@ -25,6 +25,11 @@ import {
   mapFirebaseAuthError,
 } from '../services/authService.ts';
 import { buildLocalAssistantReply } from '../services/assistantService.ts';
+import {
+  estimateWalkMinutes,
+  getDeskByName,
+  recommendDeskForItem,
+} from '../data/pickupDesks.ts';
 import type { LostFoundItem } from '../types/items.ts';
 
 const baseLostWallet: LostFoundItem = {
@@ -337,5 +342,34 @@ describe('App Guide AI assistant fallback', () => {
     assert.ok(reply.includes('3 lost report(s)'));
     assert.ok(reply.includes('2 found item(s)'));
     assert.ok(reply.includes('1 AI match pair(s)'));
+  });
+});
+
+describe('Pickup desk recommendation and map helpers', () => {
+  it('recommends the nearest pickup desk based on found item location and zone', () => {
+    const libraryDesk = recommendDeskForItem({
+      location: 'Suzzallo Library Window Table',
+      campusZone: 'Central Quad',
+    });
+    assert.equal(libraryDesk.id, 'desk-suzzallo');
+
+    const imaDesk = recommendDeskForItem({
+      location: 'IMA Gymnasium Bleachers',
+      campusZone: 'South Athletics',
+    });
+    assert.equal(imaDesk.id, 'desk-ima');
+
+    const fallbackHub = recommendDeskForItem({
+      location: 'Outdoor Patio',
+      campusZone: 'East Campus',
+    });
+    assert.equal(fallbackHub.id, 'desk-hub');
+  });
+
+  it('resolves desk metadata and estimates positive walking time', () => {
+    const desk = getDeskByName('Suzzallo Library Circulation & Security Counter');
+    assert.equal(desk.shortName, 'Suzzallo Library');
+    const minutes = estimateWalkMinutes(115, 145, desk.mapX, desk.mapY);
+    assert.ok(minutes >= 2 && minutes <= 14);
   });
 });

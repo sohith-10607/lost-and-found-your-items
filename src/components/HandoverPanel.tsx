@@ -6,6 +6,11 @@ import type {
   MatchCandidate,
 } from '../types/items.ts';
 import { generateConfirmationCode } from '../services/matchingAgent.ts';
+import {
+  CAMPUS_PICKUP_DESKS,
+  recommendDeskForItem,
+} from '../data/pickupDesks.ts';
+import { PickupMap } from './PickupMap.tsx';
 
 interface HandoverPanelProps {
   match: MatchCandidate;
@@ -15,12 +20,7 @@ interface HandoverPanelProps {
   onConfirmRecovered: (matchId: string) => void;
 }
 
-const DESK_LOCATIONS = [
-  'HUB Student Union Lost & Found Desk (Main Floor)',
-  'Suzzallo Library Circulation & Security Counter',
-  'Campus Safety & Dispatch Center (1st Ave Lobby)',
-  'IMA Recreation Equipment & Recovery Window',
-];
+const DESK_LOCATIONS = CAMPUS_PICKUP_DESKS.map((desk) => desk.name);
 
 const PICKUP_SLOTS = [
   'Today · 2:00 PM – 4:00 PM',
@@ -36,8 +36,9 @@ export const HandoverPanel: React.FC<HandoverPanelProps> = ({
   onScheduleHandover,
   onConfirmRecovered,
 }) => {
+  const recommendedDesk = recommendDeskForItem(foundItem);
   const [deskLocation, setDeskLocation] = useState(
-    match.handoverPlan?.deskLocation || DESK_LOCATIONS[0]
+    match.handoverPlan?.deskLocation || recommendedDesk.name
   );
   const [pickupWindow, setPickupWindow] = useState(
     match.handoverPlan?.pickupWindow || PICKUP_SLOTS[0]
@@ -163,6 +164,15 @@ export const HandoverPanel: React.FC<HandoverPanelProps> = ({
           )}
         </div>
       )}
+
+      <PickupMap
+        selectedDeskName={plan ? plan.deskLocation : deskLocation}
+        onSelectDesk={!plan ? setDeskLocation : undefined}
+        foundLocation={foundItem.location}
+        foundZone={foundItem.campusZone}
+        confirmationCode={plan?.confirmationCode}
+        isScheduled={Boolean(plan)}
+      />
     </div>
   );
 };
