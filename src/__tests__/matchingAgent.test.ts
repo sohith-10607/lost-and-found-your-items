@@ -24,6 +24,7 @@ import {
   isFirebaseConfigured,
   mapFirebaseAuthError,
 } from '../services/authService.ts';
+import { buildLocalAssistantReply } from '../services/assistantService.ts';
 import type { LostFoundItem } from '../types/items.ts';
 
 const baseLostWallet: LostFoundItem = {
@@ -315,5 +316,26 @@ describe('Authentication and session helpers', () => {
 
     const popupMsg = mapFirebaseAuthError({ code: 'auth/popup-blocked' });
     assert.ok(popupMsg.includes('Demo Session'));
+  });
+});
+
+describe('App Guide AI assistant fallback', () => {
+  it('explains how the app is useful and covers core safeguards', () => {
+    const reply = buildLocalAssistantReply('How is this app useful?');
+    assert.ok(reply.includes('AI'));
+    assert.ok(reply.includes('LFD-XXXX'));
+  });
+
+  it('reports live workspace counts when asked for current status', () => {
+    const reply = buildLocalAssistantReply('What is the current status?', {
+      activeView: 'catalog',
+      lostCount: 3,
+      foundCount: 2,
+      matchCount: 1,
+      recoveredCount: 1,
+    });
+    assert.ok(reply.includes('3 lost report(s)'));
+    assert.ok(reply.includes('2 found item(s)'));
+    assert.ok(reply.includes('1 AI match pair(s)'));
   });
 });

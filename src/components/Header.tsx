@@ -41,12 +41,20 @@ export const Header: React.FC<HeaderProps> = ({
     },
   ];
 
+  const handleBrandClick = () => {
+    onNavigate('catalog');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-6 px-6 py-3.5">
         <button
           type="button"
-          onClick={() => onNavigate('catalog')}
+          onClick={handleBrandClick}
+          title="Back to Case Catalog"
           className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left hover:text-blue-700 transition-colors cursor-pointer"
         >
           <img

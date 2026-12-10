@@ -396,6 +396,93 @@ Return JSON with passed (boolean), confidence (0-100 integer), verdictSummary (1
     }
   });
 
+  app.post('/api/gemini/assistant', async (req, res) => {
+    const ai = createGeminiClient();
+    if (!ai) {
+      return res.json({
+        fallbackRequired: true,
+        reason: 'GEMINI_API_KEY is not configured; using built-in app guide.',
+      });
+    }
+
+    try {
+      const { message, history, context } = req.body ?? {};
+      const cleanMessage = sanitizeServerText(message, 600);
+      if (!cleanMessage) {
+        return res.status(400).json({ error: 'A question or message is required.' });
+      }
+
+      const safeHistory = Array.isArray(history)
+        ? history
+            .slice(-8)
+            .map((entry: Record<string, unknown>) => ({
+              role: entry.role === 'assistant' ? 'assistant' : 'user',
+              text: sanitizeServerText(entry.text, 500),
+            }))
+            .filter((entry) => entry.text.length > 0)
+        : [];
+
+      const safeContext = {
+        activeView: sanitizeServerText(context?.activeView, 40) || 'catalog',
+        lostCount: Number.isFinite(Number(context?.lostCount)) ? Number(context.lostCount) : 0,
+        foundCount: Number.isFinite(Number(context?.foundCount)) ? Number(context.foundCount) : 0,
+        matchCount: Number.isFinite(Number(context?.matchCount)) ? Number(context.matchCount) : 0,
+        recoveredCount: Number.isFinite(Number(context?.recoveredCount))
+          ? Number(context.recoveredCount)
+          : 0,
+      };
+
+      const historyBlock =
+        safeHistory.length > 0
+          ? `\nRECENT CONVERSATION:\n${safeHistory
+              .map((h) => `${h.role.toUpperCase()}: ${h.text}`)
+              .join('\n')}\n`
+          : '';
+
+      const prompt = `You are the friendly, concise AI App Guide inside "The Lost & Found Detective", an AI-powered Lost & Found coordination platform for campuses, venues, and events.
+
+WHAT THE APP DOES & WHY IT IS USEFUL:
+1. Solves slow, manual lost-and-found spreadsheets and overflowing front desks by automatically pairing Lost reports with Found submissions.
+2. Multimodal AI Matching (Gemini 2.5 Flash + deterministic local fallback): Compares item photos, descriptions, categories, campus zones, and timestamps into transparent 0-100% scores across 4 pillars: Visual Match, Description & Metadata, Location Proximity, and Time Window.
+3. Anti-Fraud Ownership Verification: Keeps confidential traits (serial digits, card endings, inside contents, stickers) redacted on public Found listings until ownership is verified. Autonomously generates 3 targeted verification questions and grades claimant answers.
+4. Structured Recovery & Handover: Guides every case through 6 stages (Reported -> AI Matched -> Verification Sent -> Ownership Verified -> Pickup Scheduled -> Recovered) with a Notification Center and campus desk pickup confirmation codes (LFD-XXXX).
+5. One-Click Demo: Users can click "Load Sample Campus Scenario" in the header to populate realistic lost/found items and watch AI matching immediately.
+6. Four main views: "Case Catalog" (browse lost & found reports), "Report / Submit" (file a lost or found item with optional photo and hidden verification clues), "AI Matches" (review ranked match pairs, score breakdowns, agent trace, and start verification/handover), and "Notifications" (alerts and status updates).
+
+CURRENT USER WORKSPACE CONTEXT:
+${JSON.stringify(safeContext)}
+${historyBlock}
+USER QUESTION:
+${cleanMessage}
+
+Answer clearly and concisely (2-5 short sentences or brief bullet points). Focus on helping the user understand the app, why it is valuable, and exactly which button or view to use next.`;
+
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+      });
+
+      const replyText = (response.text ?? '').trim();
+      if (!replyText) {
+        return res.json({
+          fallbackRequired: true,
+          reason: 'Empty response from Gemini; using built-in app guide.',
+        });
+      }
+
+      return res.json({
+        fallbackRequired: false,
+        engineUsed: MODEL_NAME,
+        reply: replyText,
+      });
+    } catch (err) {
+      return res.json({
+        fallbackRequired: true,
+        reason: classifyGeminiError(err),
+      });
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },

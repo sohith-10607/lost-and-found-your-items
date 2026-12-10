@@ -25,6 +25,7 @@ import { VerificationModal } from './components/VerificationModal.tsx';
 import { NotificationCenter } from './components/NotificationCenter.tsx';
 import { AuthModal } from './components/AuthModal.tsx';
 import { ProfileModal } from './components/ProfileModal.tsx';
+import { AppGuideChatbot } from './components/AppGuideChatbot.tsx';
 
 function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -732,6 +733,21 @@ export default function App() {
         items={items}
         matches={matches}
         notifications={visibleNotifications}
+      />
+
+      <AppGuideChatbot
+        context={{
+          activeView,
+          lostCount: stats.lostCount,
+          foundCount: stats.foundCount,
+          matchCount: stats.matchCount,
+          recoveredCount: stats.recoveredCount,
+        }}
+        onNavigate={(view) => {
+          setActiveView(view);
+          if (view !== 'matches') setFocusItemId(null);
+        }}
+        onLoadSampleScenario={handleLoadSampleScenario}
       />
     </div>
   );
